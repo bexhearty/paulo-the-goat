@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Dream</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#fff;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const R=24,SPEED=300;
+let W=0,H=0,dpr=1;
+const ball={x:0,y:0};
+function resize(){
+  const first=!W;
+  dpr=window.devicePixelRatio||1;
+  W=window.innerWidth;H=window.innerHeight;
+  cv.width=W*dpr;cv.height=H*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  if(first){ball.x=W/2;ball.y=H/2}
+  clamp();
+}
+function clamp(){
+  ball.x=Math.max(R,Math.min(W-R,ball.x));
+  ball.y=Math.max(R,Math.min(H-R,ball.y));
+}
+window.addEventListener('resize',resize);
+const keys={};
+window.addEventListener('keydown',e=>{
+  if(e.key.startsWith('Arrow')){keys[e.key]=true;e.preventDefault()}
+});
+window.addEventListener('keyup',e=>{if(e.key.startsWith('Arrow'))keys[e.key]=false});
+window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+let target=null;
+function setT(e){target={x:e.clientX,y:e.clientY}}
+cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.buttons){setT(e);cv.setPointerCapture(e.pointerId)}e.preventDefault()});
+cv.addEventListener('pointermove',e=>{if(target)setT(e);e.preventDefault()});
+const end=()=>{target=null};
+cv.addEventListener('pointerup',end);
+cv.addEventListener('pointercancel',end);
+['touchstart','touchmove'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  let dx=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);
+  let dy=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);
+  if(dx||dy){const l=Math.hypot(dx,dy);ball.x+=dx/l*SPEED*dt;ball.y+=dy/l*SPEED*dt}
+  if(target){
+    const vx=target.x-ball.x,vy=target.y-ball.y,d=Math.hypot(vx,vy),s=SPEED*1.5*dt;
+    if(d<=s){ball.x=target.x;ball.y=target.y}else{ball.x+=vx/d*s;ball.y+=vy/d*s}
+  }
+  clamp();
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  ctx.beginPath();ctx.arc(ball.x,ball.y,R,0,Math.PI*2);ctx.fillStyle='#222';ctx.fill();
+  requestAnimationFrame(frame);
+}
+resize();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
